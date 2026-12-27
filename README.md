@@ -7,12 +7,27 @@ out which partition an address belongs to, and an analyzer tries to fit the addr
 ## Status
 
 - The probe implements four measurements (`cold`, `twosm`, `atomic`, `chase`) and three controls.
-- On one H100 run the cold latencies had two modes, near 566 and 748 cycles. The DGNA paper
-  ([arXiv 2607.19922](https://arxiv.org/abs/2607.19922)) reports about 554 cycles for local and 728 for remote DRAM.
 - The address hash has not been confirmed on hardware. No measurement data is included here.
 - The analyzer is tested on synthetic data only.
-- `CTRL_L1`, the control that checks that `ld.global.cg` bypasses L1, failed in earlier runs. Its kernel was changed
-  afterwards and has not been confirmed on an H100 since.
+
+## Results
+
+Latencies in cycles on an H100, next to the values from the DGNA paper
+([arXiv 2607.19922](https://arxiv.org/abs/2607.19922)):
+
+| Load | This probe | DGNA |
+|---|---|---|
+| DRAM, two modes of the cold latencies | about 566 and 748 | about 554 (local) and 728 (remote) |
+| L2, repeated load of one line | 271 and 307 (two runs) | about 295 (local) |
+
+- The two modes come from a full `cold` sweep over all 132 SMs in October 2026.
+- The L2 loads come from two later runs, on 30 November 2026, at 1995 MHz. Another process was on the GPU at the start
+  of the run that gave 307.
+- Before each sweep the probe checks that the flush works: the median of 64 cold loads from SM 0 has to be at least
+  450 cycles. It was 729 in the run that gave 271. These 64 loads are not sorted into local and remote.
+- `CTRL_L1`, the control that checks that `ld.global.cg` bypasses L1, failed in the October runs. Its kernel was fixed
+  and it passed in both November runs: a repeated `ld.global.ca` took 45 cycles. The code was tidied after that and has
+  not been run on an H100 since.
 
 ## Requirements
 
